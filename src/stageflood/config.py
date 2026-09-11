@@ -48,7 +48,7 @@ LOCKED_TRANSFORM_SHA256 = (
 )
 # v1 flood-stage three-panel. Interview note and crest refuse a rewrite.
 LOCKED_V1_PNG_SHA256 = (
-    "cab5c15439bb322b5116ae158f58c7777acd5634db7e351bdd47dd6f68d720ab"
+    "ca863f4cc9083528e997aec8937955c1732bc607f00659558cbe149991356fa6"
 )
 # Band tobytes() sha256. Sibling has no flowdir.tif; dist_stream / dist_flowline are the stream paint.
 LOCKED_BAND_SHA256 = {

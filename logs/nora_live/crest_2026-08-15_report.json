@@ -40,7 +40,7 @@
   "stage_ft": 21.18,
   "stage_label": "August 2026 crest",
   "v1_figure": "logs/nora_live/three_wet.png",
-  "v1_figure_sha256": "cab5c15439bb322b5116ae158f58c7777acd5634db7e351bdd47dd6f68d720ab",
+  "v1_figure_sha256": "ca863f4cc9083528e997aec8937955c1732bc607f00659558cbe149991356fa6",
   "v1_frozen": true,
   "wet_meaning": "cells below 731.69 ft WSE among cells that drain to this 5 km reach",
   "wet_path": "logs/nora_live/rasters/wet_crest_2026-08-15.tif",

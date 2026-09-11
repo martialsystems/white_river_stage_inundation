@@ -29,6 +29,7 @@ from stageflood.config import (
 from stageflood.errors import GateError, SiblingShaError
 
 NOTE_DATE = "2026-08-28"
+NOTE_REV_LEGEND = "2026-09-11"
 DEST_PDF = REPO / "docs" / "interview_note.pdf"
 V1_PNG = REPO / "logs" / "nora_live" / "three_wet.png"
 CREST_PNG = REPO / "logs" / "nora_live" / f"three_wet_crest_{CREST_DATE}.png"
@@ -258,6 +259,7 @@ def build_pdf(*, dest: Path = DEST_PDF) -> Path:
     _p(
         f"Revisions: {NOTE_DATE}: package the frozen pair (flood stage 11.00 ft and "
         f"crest {CREST_STAGE_FT:.2f} ft on {CREST_DATE}, NWS provisional). "
+        f"{NOTE_REV_LEGEND}: in-panel color legend and wet counts on the two PNGs. "
         f"Generated {generated}. Git {sha}. v1 PNG sha256 {v1_sha[:12]}.",
         styles["rev"],
         story,

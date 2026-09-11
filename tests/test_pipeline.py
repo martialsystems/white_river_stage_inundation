@@ -7,8 +7,14 @@ import pytest
 pytest.importorskip("rasterio", reason="use .venv/bin/python: pip install -r requirements.txt")
 
 from stageflood.config import FIXTURE_COLS, FIXTURE_DELTA_M, FIXTURE_ROWS, PRIMARY_STAGE_FT
+from stageflood.figure import wet_n_suffix
 from stageflood.fixture import GAGE_COL, REACH_C0, REACH_C1, STREAM_ROW
 from stageflood.pipeline import run_fixture
+
+
+def test_wet_n_suffix_matches_locked_counts() -> None:
+    assert wet_n_suffix(1197) == " (n=1197)"
+    assert wet_n_suffix(1876) == " (n=1876)"
 
 
 def test_fixture_paints_reach_not_tributary(tmp_path: Path) -> None:

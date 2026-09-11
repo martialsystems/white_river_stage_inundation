@@ -66,6 +66,10 @@ def reach_footer(*, iou_sfha_wet: float, stage_ft: float = PRIMARY_STAGE_FT) -> 
     )
 
 
+def wet_n_suffix(n: int) -> str:
+    return f" (n={int(n)})"
+
+
 def write_three_panel(
     dest: Path,
     *,
@@ -87,6 +91,7 @@ def write_three_panel(
 
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
+    from matplotlib.patches import Patch
 
     drain = np.asarray(drain_to_reach, dtype=bool)
     if huc_cell_count is not None:
@@ -98,9 +103,12 @@ def write_three_panel(
     p = np.asarray(p_cal, dtype=np.float64)
     p_show = np.where(np.isfinite(p), p, np.nan)
     wet_b = (np.asarray(wet) == WET_WET).astype(float)
+    n_wet = int((np.asarray(wet) == WET_WET).sum())
+    wet_lab = wet_caption + wet_n_suffix(n_wet)
+    require_clean(wet_lab, source="figure_wet_n")
     for arr in (sfha, p_show, wet_b):
         arr[~drain] = np.nan
-    fig, axes = plt.subplots(1, 3, figsize=(11.4, 5.2))
+    fig, axes = plt.subplots(1, 3, figsize=(11.8, 5.4))
     panels = (
         (axes[0], sfha, "SFHA: floodway ∪ SFHA on the window", "viridis", 0.0, 1.0),
         (
@@ -111,14 +119,32 @@ def write_three_panel(
             0.0,
             1.0,
         ),
-        (axes[2], wet_b, wet_caption, "cividis", 0.0, 1.0),
+        (axes[2], wet_b, wet_lab, "cividis", 0.0, 1.0),
     )
+    legend_by_cmap = {
+        "viridis": (("not SFHA", 0.0), ("SFHA", 1.0)),
+        "plasma": (("low P", 0.0), ("high P", 1.0)),
+        "cividis": (("dry", 0.0), ("wet", 1.0)),
+    }
     for ax, data, lab, cmap, vmin, vmax in panels:
         require_clean(lab, source="figure_panel")
         ax.imshow(data, origin="upper", cmap=cmap, vmin=vmin, vmax=vmax)
         ax.set_title(lab, fontsize=8)
         ax.set_xticks([])
         ax.set_yticks([])
+        cmap_obj = plt.get_cmap(cmap)
+        handles = []
+        for name, t in legend_by_cmap[cmap]:
+            require_clean(name, source="figure_legend")
+            handles.append(Patch(facecolor=cmap_obj(t), edgecolor="#333333", label=name))
+        ax.legend(
+            handles=handles,
+            loc="lower left",
+            fontsize=6,
+            framealpha=0.92,
+            handlelength=0.9,
+            borderpad=0.25,
+        )
     fig.suptitle(title, fontsize=11)
     fig.text(0.5, 0.88, delta_line, ha="center", fontsize=8, wrap=True)
     fig.subplots_adjust(bottom=0.16, top=0.80, wspace=0.12)
@@ -127,3 +153,76 @@ def write_three_panel(
     fig.savefig(dest, dpi=120)
     plt.close(fig)
     return dest
+
+
+def restamp_nora_figures(out_dir: Path) -> list[Path]:
+    """Rewrite live PNGs from rasters already on disk. No 3DEP fetch."""
+    import json
+
+    import rasterio
+
+    from stageflood.config import CREST_DATE, CREST_LABEL, CREST_STAGE_FT
+    from stageflood.reach import drain_to_reach
+
+    out_dir = Path(out_dir)
+    rasters = out_dir / "rasters"
+    needed = (
+        "wet.tif",
+        "wet_crest_" + CREST_DATE + ".tif",
+        "zone_class.tif",
+        "p_calibrated.tif",
+        "flowdir.tif",
+        "reach_stream.tif",
+        "hand.tif",
+    )
+    missing = [n for n in needed if not (rasters / n).is_file()]
+    if missing:
+        raise GateError(f"restamp needs on-disk rasters, missing {missing}")
+    c = json.loads((out_dir / "stage_c_report.json").read_text(encoding="utf-8"))
+    b = json.loads((out_dir / "stage_b_report.json").read_text(encoding="utf-8"))
+    crest = json.loads(
+        (out_dir / f"crest_{CREST_DATE}_report.json").read_text(encoding="utf-8")
+    )
+    huc_cells = int(b["n_huc_cells"])
+    with rasterio.open(rasters / "zone_class.tif") as src:
+        zone = src.read(1)
+    with rasterio.open(rasters / "p_calibrated.tif") as src:
+        p_cal = src.read(1)
+    with rasterio.open(rasters / "flowdir.tif") as src:
+        flowdir = src.read(1)
+    with rasterio.open(rasters / "reach_stream.tif") as src:
+        reach = src.read(1) == 1
+    with rasterio.open(rasters / "hand.tif") as src:
+        hand = src.read(1).astype(np.float64)
+        if src.nodata is not None:
+            hand[hand == src.nodata] = np.nan
+    drain = drain_to_reach(flowdir, reach, np.isfinite(hand))
+    with rasterio.open(rasters / "wet.tif") as src:
+        wet_v1 = src.read(1)
+    with rasterio.open(rasters / f"wet_crest_{CREST_DATE}.tif") as src:
+        wet_crest = src.read(1)
+    v1 = write_three_panel(
+        out_dir / "three_wet.png",
+        wet=wet_v1,
+        zone=zone,
+        p_cal=p_cal,
+        drain_to_reach=drain,
+        title=str(c["figure_title"]),
+        delta_line=str(c["figure_delta_line"]),
+        footer=str(c["figure_footer"]),
+        huc_cell_count=huc_cells,
+    )
+    crest_png = write_three_panel(
+        out_dir / f"three_wet_crest_{CREST_DATE}.png",
+        wet=wet_crest,
+        zone=zone,
+        p_cal=p_cal,
+        drain_to_reach=drain,
+        title=str(crest["figure_title"]),
+        delta_line=str(crest["figure_delta_line"]),
+        footer=str(crest["figure_footer"]),
+        huc_cell_count=huc_cells,
+        stage_ft=float(crest.get("stage_ft") or CREST_STAGE_FT),
+        wet_caption=f"Stage wet: HAND inundation\nat {CREST_LABEL}",
+    )
+    return [v1, crest_png]
