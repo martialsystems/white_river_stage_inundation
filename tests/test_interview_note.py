@@ -55,7 +55,7 @@ def test_interview_note_pdf(tmp_path: Path) -> None:
     assert "721.51" in text
     assert "731.69" in text
     assert "All rights reserved" not in text
-    assert "MIT" in text
+    assert "MITNC-1.0" in text
     assert scan_text(text) == []
 
 

@@ -8,7 +8,7 @@ LICENSE = (ROOT / "LICENSE").read_text(encoding="utf-8")
 
 
 def test_license_mit_and_readme_lead() -> None:
-    assert LICENSE.lstrip().startswith("MIT License")
+    assert LICENSE.lstrip().startswith("MIT + NO CLAUDE License (MITNC-1.0)")
     assert "All rights reserved" not in README
     assert "03351000" in README
     assert "HAND" in README

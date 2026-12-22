@@ -223,7 +223,7 @@ def _footer(canvas, doc) -> None:
     canvas.saveState()
     canvas.setFont("Times-Roman", 8)
     canvas.setFillColorRGB(0.29, 0.33, 0.39)
-    canvas.drawString(72, 36, "Copyright (c) 2026 Martial Systems LLC. MIT.")
+    canvas.drawString(72, 36, "Copyright (c) 2026 Martial Systems LLC. MITNC-1.0.")
     canvas.drawRightString(letter[0] - 72, 36, f"page {doc.page}")
     canvas.restoreState()
 
